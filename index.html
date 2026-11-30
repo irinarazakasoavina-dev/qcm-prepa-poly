@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entraînement Prépa Poly</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2f5d50">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Prépa Poly">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+
+<style>
+:root{--paper:#f7f5f0;--ink:#1b2430;--soft:#6b7280;--line:#e2dfd6;--card:#ffffff;--accent:#2f5d50;--ok:#2f7a4a;--ko:#b4402a;--gold:#b8860b}
+@media (prefers-color-scheme:dark){:root{--paper:#15181e;--ink:#eceae4;--soft:#9aa0ab;--line:#2c313b;--card:#1d222b;--accent:#7fb8a5;--ok:#6fbf86;--ko:#e07a64;--gold:#e2b44a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.5}
+.app{max-width:520px;margin:0 auto;min-height:100vh;padding:20px 16px 40px;display:flex;flex-direction:column;gap:16px}
+h1{font-family:"Iowan Old Style",Georgia,serif;font-weight:600;font-size:26px;margin:6px 0 0;letter-spacing:-.01em}
+h2{font-family:"Iowan Old Style",Georgia,serif;font-weight:600;font-size:18px;margin:12px 0 4px}
+.sub{color:var(--soft);font-size:14px;margin:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.btn{font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:12px;padding:14px 18px;cursor:pointer;width:100%}
+.btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent);width:auto;padding:10px 14px}
+.btn.small{width:auto;padding:10px 18px}
+.btn:focus-visible,.opt:focus-visible,.day:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.days{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.day{font:inherit;font-size:13px;padding:10px 4px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;text-align:center}
+.day b{display:block;font-family:"Iowan Old Style",Georgia,serif;font-size:16px}
+.day.sel{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.topic{font-size:13px;color:var(--accent);font-weight:600;margin:0 0 6px}
+.q{font-family:"Iowan Old Style",Georgia,serif;font-size:19px;line-height:1.45;margin:6px 0 10px}
+.opt{font:inherit;display:block;width:100%;text-align:left;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:8px 0;cursor:pointer}
+.opt:disabled{cursor:default}
+.opt.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--card))}
+.opt.ko{border-color:var(--ko);background:color-mix(in srgb,var(--ko) 12%,var(--card))}
+.bar{height:4px;background:var(--line);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);transition:width .3s}
+.timer{font-variant-numeric:tabular-nums;font-weight:700;font-size:20px;color:var(--gold)}
+.timer.low{color:var(--ko)}
+.expl{margin-top:10px;font-size:14px;padding:12px;border-radius:10px;background:var(--paper)}
+.score{font-family:"Iowan Old Style",Georgia,serif;font-size:44px;font-weight:600;color:var(--accent);text-align:center;margin:4px 0}
+.dom{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
+.dom:last-child{border-bottom:0}
+.wrong{margin-top:10px}
+.wrong p{margin:4px 0}
+.muted{color:var(--soft);font-size:14px}
+.notice{color:var(--ko);font-weight:600;text-align:center;margin:0}
+.mat{display:inline-block;vertical-align:middle;font-size:17px;line-height:1.2}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+
+<script>
+const DOMAINS=["Culture générale","Logique","Mathématiques","Physique"];
+const PER=10;
+const DURATION=60*60;
+
+const BANK=[
+{d:"Culture générale",q:"Quel auteur a écrit « Les Misérables » ?",o:["Émile Zola","Victor Hugo","Honoré de Balzac","Gustave Flaubert"],a:1,e:"Publié en 1862, le roman est signé Victor Hugo."},
+{d:"Culture générale",q:"Quelle est la capitale de l'Australie ?",o:["Sydney","Melbourne","Canberra","Perth"],a:2,e:"Canberra a été choisie comme compromis entre Sydney et Melbourne."},
+{d:"Culture générale",q:"Quel traité, signé en 1957, a institué la Communauté économique européenne ?",o:["Traité de Maastricht","Traité de Rome","Traité de Versailles","Traité de Lisbonne"],a:1,e:"Signé à Rome, ce traité fonde la CEE."},
+{d:"Culture générale",q:"Quel philosophe a écrit « Du contrat social » (1762) ?",o:["Montesquieu","Voltaire","Rousseau","Diderot"],a:2,e:"Jean-Jacques Rousseau y développe la notion de volonté générale."},
+{d:"Culture générale",q:"Qui a peint « La Liberté guidant le peuple » ?",o:["Géricault","Delacroix","Courbet","Manet"],a:1,e:"Eugène Delacroix l'a peinte en 1830, après la révolution de Juillet."},
+{d:"Culture générale",q:"Quel est le plus vaste désert chaud du monde ?",o:["Gobi","Kalahari","Sahara","Atacama"],a:2,e:"Le Sahara est le plus grand désert chaud ; le plus grand désert au total est l'Antarctique."},
+{d:"Culture générale",q:"En quelle année la Déclaration des droits de l'homme et du citoyen a-t-elle été adoptée ?",o:["1789","1792","1804","1848"],a:0,e:"Adoptée par l'Assemblée constituante en août 1789."},
+{d:"Culture générale",q:"Quelle organisation a son siège à Genève et coordonne la santé mondiale ?",o:["L'ONU","L'OMS","L'OTAN","L'UNESCO"],a:1,e:"L'Organisation mondiale de la santé siège à Genève. L'ONU est à New York, l'UNESCO à Paris."},
+{d:"Culture générale",q:"Quel fleuve traverse Paris ?",o:["La Loire","Le Rhône","La Seine","La Garonne"],a:2,e:"La Seine traverse Paris d'est en ouest."},
+{d:"Culture générale",q:"Quel savant a publié les Principia en 1687, où il expose la gravitation universelle ?",o:["Galilée","Newton","Kepler","Laplace"],a:1,e:"Isaac Newton y formule les lois du mouvement et la gravitation universelle."},
+
+{d:"Logique",q:"Quel est le terme suivant de la suite 2, 6, 12, 20, 30, … ?",o:["36","40","42","44"],a:2,e:"Les termes valent n(n + 1) : 6 × 7 = 42."},
+{d:"Logique",q:"Tous les A sont des B. Certains B sont des C. Que peut-on conclure ?",o:["Certains A sont des C","Aucun A n'est un C","On ne peut rien conclure de certain sur A et C","Tous les C sont des A"],a:2,e:"Les B qui sont des C peuvent ne pas être des A : aucune conclusion sûre."},
+{d:"Logique",q:"Quelle est la négation de « Tous les étudiants sont reçus » ?",o:["Aucun étudiant n'est reçu","Au moins un étudiant n'est pas reçu","Quelques étudiants sont reçus","Tous les étudiants sont recalés"],a:1,e:"La négation de « tous les A sont B » est « il existe au moins un A qui n'est pas B ». Ce n'est pas « aucun A n'est B »."},
+{d:"Logique",q:"Quel est le terme suivant de la suite 1, 1, 2, 3, 5, 8, 13, … ?",o:["18","19","21","24"],a:2,e:"Suite de Fibonacci : chaque terme est la somme des deux précédents, 8 + 13 = 21."},
+{d:"Logique",q:"Si « si P alors Q » est vraie et que Q est fausse, que peut-on dire de P ?",o:["P est vraie","P est fausse","P peut être vraie ou fausse","On ne peut rien dire de Q"],a:1,e:"C'est la contraposée : (P ⇒ Q) équivaut à (non Q ⇒ non P). Donc P est fausse."},
+{d:"Logique",q:"« Livre est à bibliothèque ce que tableau est à … »",o:["peintre","cadre","musée","couleur"],a:2,e:"Un livre se range en bibliothèque, un tableau s'expose dans un musée."},
+{d:"Logique",q:"De combien de façons peut-on ranger 3 livres distincts sur une étagère ?",o:["3","6","9","12"],a:1,e:"Il s'agit de permutations : 3! = 3 × 2 × 1 = 6."},
+{d:"Logique",q:"Un tournoi à élimination directe réunit 16 équipes. Combien de matchs faut-il au total pour désigner le vainqueur ?",o:["8","15","16","31"],a:1,e:"Chaque match élimine une équipe : il faut en éliminer 15, donc disputer 15 matchs."},
+{d:"Logique",q:"Quel est le terme suivant de la suite 3, 6, 11, 18, 27, … ?",o:["36","38","40","45"],a:1,e:"Les différences successives sont 3, 5, 7, 9, 11 : 27 + 11 = 38."},
+{d:"Logique",q:"Combien d'entiers compris entre 1 et 100 sont divisibles par 3 ou par 5 ?",o:["40","46","47","53"],a:2,e:"Par le principe d'inclusion-exclusion : 33 + 20 − 6 = 47 (les multiples de 15 sont comptés deux fois)."},
+
+{d:"Mathématiques",q:"Quelle est la valeur de la limite lim<sub>x→0</sub> sin(x) / x ?",o:["0","1","+∞","Elle n'existe pas"],a:1,e:"Limite fondamentale : lim<sub>x→0</sub> sin(x)/x = 1."},
+{d:"Mathématiques",q:"Soit f(x) = x · e<sup>x</sup>. Quelle est sa dérivée f′(x) ?",o:["e<sup>x</sup>","x · e<sup>x</sup>","e<sup>x</sup>(1 + x)","e<sup>x</sup>(x − 1)"],a:2,e:"Formule du produit (uv)′ = u′v + uv′ : f′(x) = e<sup>x</sup> + x · e<sup>x</sup> = e<sup>x</sup>(1 + x)."},
+{d:"Mathématiques",q:"Quelle est la valeur de l'intégrale ∫<sub>0</sub><sup>1</sup> 2x dx ?",o:["1","2","1/2","0"],a:0,e:"Une primitive de 2x est x² : [x²] entre 0 et 1 donne 1² − 0² = 1."},
+{d:"Mathématiques",q:"Combien de solutions complexes possède l'équation z² = −1 ?",o:["0","1","2","4"],a:2,e:"Les solutions sont z = i et z = −i, où i² = −1."},
+{d:"Mathématiques",q:"Quel est le déterminant de la matrice suivante ?<br><span class=\"mat\">⎡ 2 &nbsp; 1 ⎤<br>⎣ 1 &nbsp; 2 ⎦</span>",o:["5","3","4","1"],a:1,e:"det = 2 × 2 − 1 × 1 = 3."},
+{d:"Mathématiques",q:"On lance deux dés équilibrés. Quelle est la probabilité d'obtenir au moins un 6 ?",o:["1/3","11/36","1/6","2/3"],a:1,e:"Par passage au complémentaire : P = 1 − (5/6)² = 1 − 25/36 = 11/36."},
+{d:"Mathématiques",q:"Quelle est la somme des entiers de 1 à 10 ?",o:["45","50","55","100"],a:2,e:"Formule de Gauss : n(n + 1)/2 = 10 × 11 / 2 = 55."},
+{d:"Mathématiques",q:"Quelle est la valeur de lim<sub>n→+∞</sub> (1 + 1/n)<sup>n</sup> ?",o:["1","e","0","+∞"],a:1,e:"C'est la limite classique qui définit le nombre e ≈ 2,718."},
+{d:"Mathématiques",q:"Pour x &gt; 0, quelle est la dérivée de ln(x) ?",o:["1/x","ln(x)/x","x","e<sup>x</sup>"],a:0,e:"(ln x)′ = 1/x pour x &gt; 0."},
+{d:"Mathématiques",q:"Quel est le produit des racines de l'équation x² − 5x + 6 = 0 ?",o:["5","6","−6","−5"],a:1,e:"Pour ax² + bx + c = 0, le produit des racines vaut c/a = 6 (racines 2 et 3)."},
+
+{d:"Physique",q:"Quelle est l'unité SI de la force ?",o:["Le joule","Le watt","Le newton","Le pascal"],a:2,e:"Le newton (N) équivaut à kg·m·s<sup>−2</sup>."},
+{d:"Physique",q:"Une masse de 2 kg est soumise à g = 10 m·s<sup>−2</sup>. Son poids P vaut :",o:["2 N","20 N","5 N","0,2 N"],a:1,e:"P = m · g = 2 × 10 = 20 N."},
+{d:"Physique",q:"Un conducteur ohmique de résistance 4 Ω est traversé par un courant de 2 A. Quelle est la tension à ses bornes ?",o:["2 V","6 V","8 V","0,5 V"],a:2,e:"Loi d'Ohm : U = R · I = 4 × 2 = 8 V."},
+{d:"Physique",q:"Quel est l'ordre de grandeur de la vitesse de la lumière dans le vide ?",o:["3 × 10<sup>5</sup> m·s<sup>−1</sup>","3 × 10<sup>8</sup> m·s<sup>−1</sup>","3 × 10<sup>11</sup> m·s<sup>−1</sup>","3 × 10<sup>6</sup> m·s<sup>−1</sup>"],a:1,e:"c = 299 792 458 m·s<sup>−1</sup> exactement, soit environ 3 × 10<sup>8</sup> m·s<sup>−1</sup>."},
+{d:"Physique",q:"Quelle est l'énergie cinétique d'une masse de 2 kg animée d'une vitesse de 3 m·s<sup>−1</sup> ?",o:["3 J","6 J","9 J","12 J"],a:2,e:"E<sub>c</sub> = ½ m v² = ½ × 2 × 3² = 9 J."},
+{d:"Physique",q:"Lors d'un choc élastique, quelles grandeurs se conservent ?",o:["Seulement la vitesse","L'énergie cinétique totale et la quantité de mouvement","Seulement l'énergie cinétique d'un des objets","Aucune grandeur"],a:1,e:"Un choc élastique conserve l'énergie cinétique totale et la quantité de mouvement du système."},
+{d:"Physique",q:"Quelle est la période T d'un pendule simple de longueur L, dans un champ de pesanteur g ?",o:["T = 2π√(L/g)","T = 2π√(g/L)","T = 2πL/g","T = π√(L/g)"],a:0,e:"Pour les petites oscillations, T = 2π√(L/g), indépendante de la masse."},
+{d:"Physique",q:"Loi de Snell-Descartes, pour deux milieux d'indices n<sub>1</sub> et n<sub>2</sub> :",o:["n<sub>1</sub> · sin θ<sub>1</sub> = n<sub>2</sub> · sin θ<sub>2</sub>","n<sub>1</sub> · cos θ<sub>1</sub> = n<sub>2</sub> · cos θ<sub>2</sub>","n<sub>1</sub> · θ<sub>1</sub> = n<sub>2</sub> · θ<sub>2</sub>","n<sub>1</sub> / θ<sub>1</sub> = n<sub>2</sub> / θ<sub>2</sub>"],a:0,e:"La loi relie les sinus des angles d'incidence θ<sub>1</sub> et de réfraction θ<sub>2</sub>."},
+{d:"Physique",q:"Quelle est la fréquence f d'un signal de période T = 0,02 s ?",o:["2 Hz","20 Hz","50 Hz","500 Hz"],a:2,e:"f = 1/T = 1/0,02 s = 50 Hz."},
+{d:"Physique",q:"Quelle loi relie la pression P, le volume V, la quantité de matière n et la température T d'un gaz parfait ?",o:["PV = nRT","P + V = nRT","PT = V/n","V/T = P · n"],a:0,e:"Loi des gaz parfaits : PV = nRT, avec R la constante des gaz parfaits."}
+];
+
+let sel=0, state={};
+const app=document.getElementById('app');
+
+function dayLabel(i){
+  return new Date(2026,10,30+i).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'});
+}
+function shuffle(arr){
+  const a=[...arr];
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+  return a;
+}
+function fmt(s){
+  return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+}
+
+function home(){
+  let days='';
+  for(let i=0;i<18;i++){
+    days+=`<button class="day ${i===sel?'sel':''}" onclick="sel=${i};home()"><b>J${i+1}</b>${dayLabel(i)}</button>`;
+  }
+  app.innerHTML=`
+    <h1>Entraînement Prépa Poly</h1>
+    <p class="sub">Une session d'une heure par jour, jusqu'au 17 décembre.</p>
+    <div class="card">
+      <div class="row"><h2>Choisis ton jour</h2><span class="muted">${18-sel} jour(s) restant(s)</span></div>
+      <div class="days">${days}</div>
+    </div>
+    <div class="card">
+      <h2>Au programme</h2>
+      <p class="muted">40 questions : 10 en culture générale, 10 en logique, 10 en mathématiques et 10 en physique. L'ordre est mélangé à chaque session.</p>
+    </div>
+    <button class="btn" onclick="start()">Commencer la session · 1 h</button>
+    <p class="muted" style="text-align:center">Le chronomètre démarre dès le lancement. À zéro, le bilan s'affiche avec toutes les réponses.</p>`;
+}
+
+function start(){
+  const pool=[];
+  DOMAINS.forEach(d=>pool.push(...BANK.filter(x=>x.d===d).slice(0,PER)));
+  state={qs:shuffle(pool),i:0,left:DURATION,answered:false,answers:[],score:{},finished:false};
+  DOMAINS.forEach(d=>state.score[d]=[0,0]);
+  clearInterval(state.timer);
+  state.timer=setInterval(tick,1000);
+  show();
+}
+
+function tick(){
+  state.left--;
+  const t=document.getElementById('t');
+  if(t){t.textContent=fmt(state.left);t.classList.toggle('low',state.left<=300);}
+  if(state.left<=0){state.left=0;finish(true);}
+}
+
+function show(){
+  const q=state.qs[state.i];
+  const pct=(state.i/state.qs.length)*100;
+  app.innerHTML=`
+    <div class="row">
+      <span class="muted">Question ${state.i+1} sur ${state.qs.length}</span>
+      <span class="timer ${state.left<=300?'low':''}" id="t">${fmt(state.left)}</span>
+    </div>
+    <div class="bar"><i style="width:${pct}%"></i></div>
+    <div class="card">
+      <p class="topic">${q.d}</p>
+      <p class="q">${q.q}</p>
+      <div id="opts">${q.o.map((o,k)=>`<button class="opt" onclick="pick(${k})">${o}</button>`).join('')}</div>
+      <div id="ex"></div>
+    </div>
+    <div class="row">
+      <button class="btn ghost" onclick="finish(false)">Terminer</button>
+      <button class="btn small" id="nx" style="display:none" onclick="next()">Suivant</button>
+    </div>`;
+  state.answered=false;
+}
+
+function pick(k){
+  if(state.answered) return;
+  state.answered=true;
+  const q=state.qs[state.i];
+  const ok=k===q.a;
+  state.score[q.d][1]++;
+  if(ok) state.score[q.d][0]++;
+  state.answers.push({q,ok,given:k});
+  document.querySelectorAll('#opts .opt').forEach((b,j)=>{
+    if(j===q.a) b.classList.add('ok');
+    else if(j===k) b.classList.add('ko');
+    b.disabled=true;
+  });
+  document.getElementById('ex').innerHTML=`<div class="expl"><b>${ok?'Bonne réponse':'Mauvaise réponse'}</b><br>${q.e}</div>`;
+  const nx=document.getElementById('nx');
+  nx.style.display='inline-block';
+  nx.textContent=state.i===state.qs.length-1?'Voir le bilan':'Suivant';
+}
+
+function next(){
+  if(state.i===state.qs.length-1){finish(false);return;}
+  state.i++;
+  show();
+}
+
+function finish(timeUp){
+  if(state.finished) return;
+  state.finished=true;
+  clearInterval(state.timer);
+  const good=state.answers.filter(a=>a.ok).length;
+  const total=state.qs.length;
+  const rows=DOMAINS.map(d=>`<div class="dom"><span>${d}</span><b>${state.score[d][0]}/${state.score[d][1]}</b></div>`).join('');
+
+  const review=[];
+  state.qs.forEach((q,idx)=>{
+    const ans=state.answers[idx];
+    if(!ans || !ans.ok) review.push({q, given: ans ? ans.given : null});
+  });
+  const wrong=review.map(r=>`
+    <div class="card wrong">
+      <p class="topic">${r.q.d}</p>
+      <p class="q" style="font-size:16px">${r.q.q}</p>
+      <p class="muted">${r.given===null?'Pas de réponse':'Votre réponse : '+r.q.o[r.given]}</p>
+      <p class="muted">Bonne réponse : <b>${r.q.o[r.q.a]}</b></p>
+      <div class="expl">${r.q.e}</div>
+    </div>`).join('');
+
+  app.innerHTML=`
+    <h1>${timeUp?'Temps écoulé':'Bilan du jour'}</h1>
+    ${timeUp?'<p class="notice">Les 60 minutes sont terminées.</p>':''}
+    <div class="card">
+      <div class="score">${good} / ${total}</div>
+      <p class="muted" style="text-align:center;margin:0">Temps utilisé : ${fmt(DURATION-state.left)}</p>
+    </div>
+    <div class="card">${rows}</div>
+    <h2>Corrections (${review.length})</h2>
+    ${wrong||'<p class="muted">Aucune erreur. Bravo !</p>'}
+    <button class="btn" onclick="home()">Retour à l'accueil</button>`;
+}
+
+home();
+</script>
+<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script>
+</body>
+  </html>
+  
